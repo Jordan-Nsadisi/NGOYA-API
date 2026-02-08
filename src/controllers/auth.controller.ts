@@ -316,6 +316,7 @@ export class AuthController {
             return;
          }
 
+         // Log de la déconnexion
          await prisma.activityLog.create({
             data: {
                userId: userId,
@@ -324,7 +325,7 @@ export class AuthController {
                entityId: userId,
                details: {
                   action: "USER_LOGOUT",
-                  ip_address: req.ip,
+                  ip_address: req.ip || 'unknown',
                },
                level: "INFO",
             },
@@ -338,7 +339,7 @@ export class AuthController {
          console.error("Error in logout:", error);
          res.status(500).json({
             success: false,
-            error: "Internal Server Error",
+            error: "Internal server error",
          });
       }
    }
