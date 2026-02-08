@@ -82,6 +82,14 @@ export interface ActivityLog {
 
 
 
+export interface AuthPayload {
+   userId: string;
+   email: string;
+   role: Role;
+}
+
+
+
 export type CreateUserInput = Omit<User, 'id' | 'createdAt' | 'updatedAt' | 'vehicle' | 'driverLocation' | 'ridesAsClient' | 'ridesAsDriver' | 'activityLogs'>;
 
 export type UpdateUserInput = Partial<Omit<CreateUserInput, 'email' | 'phone'>>;
