@@ -6,8 +6,8 @@ import helmet from "helmet";
 import morgan from "morgan";
 import cors from "cors";
 import { createServer } from "node:http";
-import { version } from "node:os";
-import { time } from "node:console";
+import authRoutes from "./routes/authRoutes";
+import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
 
 
 
@@ -48,6 +48,10 @@ app.get("/health", (req, res) => {
    })
 })
 
+app.use("/api/auth", authRoutes)
+
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 //start server
 httpServer.listen(PORT, () => {
