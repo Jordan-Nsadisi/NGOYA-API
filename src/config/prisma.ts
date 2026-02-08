@@ -12,8 +12,8 @@ if (!databaseUrl) {
 
 const pool = new Pool({ 
   connectionString: databaseUrl,
-  max: 20, // Limite de connexions simultanées
-  idleTimeoutMillis: 60000 // Ferme les connexions inactives après 60 secondes
+  max: 20, //limite connexions simultanées
+  idleTimeoutMillis: 60000 // ferme connexions inactives après 60 secondes
 });
 
 const adapter = new PrismaPg(pool);
