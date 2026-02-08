@@ -34,3 +34,81 @@ enum RideStatus {
   COMPLETED
   CANCELLED
 }
+
+
+
+model User {
+  id        String   @id @default(uuid())
+  firstName String   @map("first_name")
+  lastName  String   @map("last_name")
+  email     String   @unique
+  phone     String   @unique
+  avatarUrl String?  @map("avatar_url")
+  password  String  
+  role      Role     @default(CLIENT)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+
+
+  vehicle        Vehicle?
+  driverLocation DriverLocation?
+  ridesAsClient  Ride[]          @relation("ClientRides")
+  ridesAsDriver  Ride[]          @relation("DriverRides")
+
+  @@map("users")
+}
+
+model Vehicle {
+  id          String      @id @default(uuid())
+  driver      User        @relation(fields: [driverId], references: [id])
+  driverId    String      @unique @map("driver_id")
+  
+  model       String
+  plateNumber String      @map("plate_number")
+  color       String
+  type        VehicleType @default(STANDARD)
+
+  @@map("vehicles")
+}
+
+model DriverLocation {
+  id        String   @id @default(uuid())
+  driver    User     @relation(fields: [driverId], references: [id])
+  driverId  String   @unique @map("driver_id")
+  
+  latitude  Float
+  longitude Float
+  isOnline  Boolean  @default(false) @map("is_online")
+  
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("driver_locations")
+}
+
+model Ride {
+  id        String     @id @default(uuid())
+  
+  client    User       @relation("ClientRides", fields: [clientId], references: [id])
+  clientId  String     @map("client_id")
+  
+  driver    User?      @relation("DriverRides", fields: [driverId], references: [id])
+  driverId  String?    @map("driver_id")
+  
+  status    RideStatus @default(REQUESTED)
+  
+  pickupAddress  String @map("pickup_address")
+  pickupLat      Float  @map("pickup_latitude")
+  pickupLng      Float  @map("pickup_longitude")
+  
+  dropoffAddress String @map("dropoff_address")
+  dropoffLat     Float  @map("dropoff_latitude")
+  dropoffLng     Float  @map("dropoff_longitude")
+  
+  price     Float
+  
+  createdAt DateTime   @default(now()) @map("created_at")
+
+  @@map("rides")
+}
