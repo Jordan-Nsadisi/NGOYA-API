@@ -4,7 +4,7 @@
 // previewFeatures autorise la gestion des extensions.
 
 generator client {
-  provider = "prisma-client"
+  provider = "prisma-client-js"
   output   = "../generated/prisma"
   previewFeatures = ["postgresqlExtensions"]
 }
@@ -35,6 +35,24 @@ enum RideStatus {
   CANCELLED
 }
 
+enum LogLevel {
+  INFO
+  WARN
+  ERROR
+}
+
+enum LogAction {
+  LOGIN
+  LOGOUT
+  CREATE
+  UPDATE
+  DELETE
+  CANCEL_RIDE
+  ACCEPT_RIDE
+  PAYMENT_SUCCESS
+  PAYMENT_FAILED
+}
+
 
 
 model User {
@@ -56,6 +74,7 @@ model User {
   driverLocation DriverLocation?
   ridesAsClient  Ride[]          @relation("ClientRides")
   ridesAsDriver  Ride[]          @relation("DriverRides")
+  activityLogs ActivityLog[]
 
   @@map("users")
 }
@@ -111,4 +130,25 @@ model Ride {
   createdAt DateTime   @default(now()) @map("created_at")
 
   @@map("rides")
+}
+
+model ActivityLog {
+  id        String   @id @default(uuid())
+  
+  user      User?    @relation(fields: [userId], references: [id])
+  userId    String?  @map("user_id")
+  
+  action    LogAction
+  
+  //sur quelle ressource ? (ex: "RIDE", "USER", "VEHICLE")
+  entity    String?
+  entityId  String?  @map("entity_id")
+  
+  details   Json?
+  
+  level     LogLevel @default(INFO)
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("activity_logs")
 }
