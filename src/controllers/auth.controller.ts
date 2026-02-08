@@ -1,0 +1,345 @@
+import type { LoginRequest, UpdateProfileRequest, Role, LogAction, RegisterRequest } from "../types";
+import prisma from "../config/prisma";
+import { hashPassword, comparePassword } from "../utils/password";
+import { generateToken } from "../utils/jwt";
+import type { Response } from "express";
+import type { AuthRequest } from "../middleware/auth";
+
+export class AuthController {
+   static async register(req: AuthRequest, res: Response): Promise<void> {
+      try {
+         const { email, password, firstName, lastName, role, phone }: RegisterRequest =
+            req.body;
+
+         if (!email || !password || !firstName || !lastName || !role || !phone) {
+            res.status(400).json({
+               success: false,
+               error: "Champs requis manquants",
+            });
+            return;
+         }
+
+         //vérifier si l'utilisateur existe déjà (email ou téléphone)
+         const existingUser = await prisma.user.findFirst({
+            where: {
+               OR: [
+                  { email },
+                  { phone }
+               ]
+            },
+            select: { id: true, email: true, phone: true },
+         });
+
+         if (existingUser) {
+            const field = existingUser.email === email ? "email" : "téléphone";
+            res.status(409).json({
+               success: false,
+               error: `Un utilisateur avec cet ${field} existe déjà`,
+            });
+            return;
+         }
+
+         const hashedPassword = await hashPassword(password);
+
+         const newUser = await prisma.user.create({
+            data: {
+               email,
+               password: hashedPassword,
+               firstName,
+               lastName,
+               role,
+               phone,
+            },
+            select: {
+               id: true,
+               email: true,
+               firstName: true,
+               lastName: true,
+               role: true,
+               phone: true,
+               createdAt: true,
+            },
+         });
+
+         //log de l'action
+         await prisma.activityLog.create({
+            data: {
+               userId: newUser.id,
+               action: "CREATE" as LogAction,
+               entity: "USER",
+               entityId: newUser.id,
+               details: {
+                  action: "USER_REGISTERED",
+                  userRole: newUser.role,
+                  email: newUser.email
+               },
+               level: "INFO",
+            },
+         });
+
+         const token = generateToken({
+            userId: newUser.id,
+            email: newUser.email,
+            role: newUser.role as Role,
+         });
+
+         res.status(201).json({
+            success: true,
+            data: {
+               user: newUser,
+               token,
+            },
+         });
+      } catch (error) {
+         console.error("Error in register:", error);
+         res.status(500).json({
+            success: false,
+            error: "Erreur interne du serveur",
+         });
+      }
+   }
+
+   static async login(req: AuthRequest, res: Response): Promise<void> {
+      try {
+         const { email, password }: LoginRequest = req.body;
+
+         if (!email || !password) {
+            res.status(400).json({
+               success: false,
+               error: "L'email et le mot de passe sont requis",
+            });
+            return;
+         }
+
+         const user = await prisma.user.findUnique({
+            where: { email },
+         });
+
+         if (!user) {
+            res.status(401).json({
+               success: false,
+               error: "Identifiants invalides",
+            });
+            return;
+         }
+
+         const isPasswordValid = await comparePassword(password, user.password);
+
+         if (!isPasswordValid) {
+            res.status(401).json({
+               success: false,
+               error: "Identifiants invalides",
+            });
+            return;
+         }
+
+         // Log de la connexion
+         await prisma.activityLog.create({
+            data: {
+               userId: user.id,
+               action: "LOGIN" as LogAction,
+               entity: "USER",
+               entityId: user.id,
+               details: {
+                  action: "USER_LOGIN",
+                  email: user.email,
+                  ip_address: req.ip,
+               },
+               level: "INFO",
+            },
+         });
+
+         const token = generateToken({
+            userId: user.id,
+            email: user.email,
+            role: user.role as Role,
+         });
+
+         const { password: _, ...userWithoutPassword } = user;
+
+         res.json({
+            success: true,
+            data: {
+               user: userWithoutPassword,
+               token,
+            },
+         });
+      } catch (error) {
+         console.error("Error in login:", error);
+         res.status(500).json({
+            success: false,
+            error: "Erreur interne du serveur",
+         });
+      }
+   }
+
+   static async getProfile(req: AuthRequest, res: Response): Promise<void> {
+      try {
+         const userId = req.user?.userId;
+
+         if (!userId) {
+            res.status(401).json({
+               success: false,
+               error: "Non autorisé",
+            });
+            return;
+         }
+
+         const user = await prisma.user.findUnique({
+            where: { id: userId },
+            select: {
+               id: true,
+               email: true,
+               firstName: true,
+               lastName: true,
+               role: true,
+               phone: true,
+               avatarUrl: true,
+               createdAt: true,
+               updatedAt: true,
+            },
+         });
+
+         if (!user) {
+            res.status(404).json({
+               success: false,
+               error: "Utilisateur non trouvé",
+            });
+            return;
+         }
+
+         res.json({
+            success: true,
+            data: user,
+         });
+      } catch (error) {
+         console.error("Error in getProfile:", error);
+         res.status(500).json({
+            success: false,
+            error: "Erreur interne du serveur",
+         });
+      }
+   }
+
+   static async updateProfile(req: AuthRequest, res: Response): Promise<void> {
+      try {
+         const userId = req.user?.userId;
+         const { firstName, lastName, phone, avatarUrl }: UpdateProfileRequest = req.body;
+
+         if (!userId) {
+            res.status(401).json({
+               success: false,
+               error: "Non autorisé",
+            });
+            return;
+         }
+
+         // Vérifier si le téléphone est déjà utilisé par un autre utilisateur
+         if (phone) {
+            const existingUserWithPhone = await prisma.user.findFirst({
+               where: {
+                  phone,
+                  NOT: { id: userId }
+               },
+               select: { id: true }
+            });
+
+            if (existingUserWithPhone) {
+               res.status(409).json({
+                  success: false,
+                  error: "Ce numéro de téléphone est déjà utilisé",
+               });
+               return;
+            }
+         }
+
+         const updateData: any = {};
+         if (firstName !== undefined) updateData.firstName = firstName;
+         if (lastName !== undefined) updateData.lastName = lastName;
+         if (phone !== undefined) updateData.phone = phone;
+         if (avatarUrl !== undefined) updateData.avatarUrl = avatarUrl;
+
+         const updatedUser = await prisma.user.update({
+            where: { id: userId },
+            data: updateData,
+            select: {
+               id: true,
+               email: true,
+               firstName: true,
+               lastName: true,
+               role: true,
+               phone: true,
+               avatarUrl: true,
+               createdAt: true,
+               updatedAt: true,
+            },
+         });
+
+         // Log de la mise à jour
+         await prisma.activityLog.create({
+            data: {
+               userId: userId,
+               action: "UPDATE" as LogAction,
+               entity: "USER",
+               entityId: userId,
+               details: {
+                  action: "USER_PROFILE_UPDATED",
+                  updatedFields: Object.keys(updateData),
+                  ip_address: req.ip,
+               },
+               level: "INFO",
+            },
+         });
+
+         res.json({
+            success: true,
+            data: updatedUser,
+         });
+      } catch (error) {
+         console.error("Error in updateProfile:", error);
+         res.status(500).json({
+            success: false,
+            error: "Erreur interne du serveur",
+         });
+      }
+   }
+
+   static async logout(req: AuthRequest, res: Response): Promise<void> {
+      try {
+         const userId = req.user?.userId;
+
+         if (!userId) {
+            res.status(401).json({
+               success: false,
+               error: "Non autorisé",
+            });
+            return;
+         }
+
+         await prisma.activityLog.create({
+            data: {
+               userId: userId,
+               action: "LOGOUT" as LogAction,
+               entity: "USER",
+               entityId: userId,
+               details: {
+                  action: "USER_LOGOUT",
+                  ip_address: req.ip,
+               },
+               level: "INFO",
+            },
+         });
+
+         res.json({
+            success: true,
+            message: "Déconnexion réussie",
+         });
+      } catch (error) {
+         console.error("Error in logout:", error);
+         res.status(500).json({
+            success: false,
+            error: "Internal Server Error",
+         });
+      }
+   }
+}
