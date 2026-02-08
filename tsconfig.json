@@ -5,7 +5,7 @@
     "moduleResolution": "bundler",
     "moduleDetection": "force",
     
-    "rootDir": "./src",
+    "rootDir": ".",
     "outDir": "./dist",
 
     "sourceMap": true,
