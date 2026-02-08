@@ -9,75 +9,75 @@ export type LogLevel = "INFO" | "WARN" | "ERROR";
 export type LogAction = "LOGIN" | "LOGOUT" | "CREATE" | "UPDATE" | "DELETE" | "CANCEL_RIDE" | "ACCEPT_RIDE" | "PAYMENT_SUCCESS" | "PAYMENT_FAILED";
 
 export interface User {
-  id: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  phone: string;
-  avatarUrl?: string;
-  password: string;
-  role: Role;
-  createdAt: Date;
-  updatedAt: Date;
-  
-  vehicle?: Vehicle;
-  driverLocation?: DriverLocation;
-  ridesAsClient?: Ride[];
-  ridesAsDriver?: Ride[];
-  activityLogs?: ActivityLog[];
+   id: string;
+   firstName: string;
+   lastName: string;
+   email: string;
+   phone: string;
+   avatarUrl?: string;
+   password: string;
+   role: Role;
+   createdAt: Date;
+   updatedAt: Date;
+
+   vehicle?: Vehicle;
+   driverLocation?: DriverLocation;
+   ridesAsClient?: Ride[];
+   ridesAsDriver?: Ride[];
+   activityLogs?: ActivityLog[];
 }
 
 export interface Vehicle {
-  id: string;
-  driverId: string;
-  model: string;
-  plateNumber: string;
-  color: string;
-  type: VehicleType;
-  
-  driver?: User;
+   id: string;
+   driverId: string;
+   model: string;
+   plateNumber: string;
+   color: string;
+   type: VehicleType;
+
+   driver?: User;
 }
 
 export interface DriverLocation {
-  id: string;
-  driverId: string;
-  latitude: string;
-  longitude: string;
-  isOnline: boolean;
-  updatedAt: Date;
-  
-  driver?: User;
+   id: string;
+   driverId: string;
+   latitude: string;
+   longitude: string;
+   isOnline: boolean;
+   updatedAt: Date;
+
+   driver?: User;
 }
 
 export interface Ride {
-  id: string;
-  clientId: string;
-  driverId?: string;
-  status: RideStatus;
-  pickupAddress: string;
-  pickupLat: number;
-  pickupLng: number;
-  dropoffAddress: string;
-  dropoffLat: number;
-  dropoffLng: number;
-  price: number;
-  createdAt: Date;
-  
-  client?: User;
-  driver?: User;
+   id: string;
+   clientId: string;
+   driverId?: string;
+   status: RideStatus;
+   pickupAddress: string;
+   pickupLat: number;
+   pickupLng: number;
+   dropoffAddress: string;
+   dropoffLat: number;
+   dropoffLng: number;
+   price: number;
+   createdAt: Date;
+
+   client?: User;
+   driver?: User;
 }
 
 export interface ActivityLog {
-  id: string;
-  userId?: string;
-  action: LogAction;
-  entity?: string;
-  entityId?: string;
-  details?: any; // JSON type
-  level: LogLevel;
-  createdAt: Date;
-  
-  user?: User;
+   id: string;
+   userId?: string;
+   action: LogAction;
+   entity?: string;
+   entityId?: string;
+   details?: any; // JSON type
+   level: LogLevel;
+   createdAt: Date;
+
+   user?: User;
 }
 
 
@@ -86,6 +86,33 @@ export interface AuthPayload {
    userId: string;
    email: string;
    role: Role;
+}
+
+export interface RegisterRequest {
+   firstName: string;
+   lastName: string;
+   email: string;
+   phone: string;
+   password: string;
+   role: Role;
+   avatarUrl?: string;
+}
+
+export interface LoginRequest {
+   email: string;
+   password: string;
+}
+
+export interface UpdateProfileRequest {
+   firstName?: string;
+   lastName?: string;
+   phone?: string;
+   avatarUrl?: string;
+}
+
+export interface AuthRequest extends Request {
+   user?: AuthPayload;
+   ip?: string;
 }
 
 
