@@ -29,10 +29,23 @@ export class LogService {
          })
 
          return data as ActivityLog;
-         
+
       } catch (error) {
          console.error('Error in createLog:', error);
          return null;
+      }
+   }
+
+   static async getLogsByUserId(userId: string): Promise<ActivityLog[]> {
+      try {
+         const logs = await prisma.activityLog.findMany({
+            where: { userId },
+            orderBy: { createdAt: 'desc' },
+         });
+         return logs as ActivityLog[];
+      } catch (error) {
+         console.error('Error in getLogsByUserId:', error);
+         return [];
       }
    }
 }
