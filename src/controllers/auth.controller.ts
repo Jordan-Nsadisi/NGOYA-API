@@ -37,6 +37,21 @@ export class AuthController {
                success: false,
                error: `Un utilisateur avec cet ${field} existe déjà`,
             });
+
+            await LogService.createLog({
+               userId: undefined,
+               action: "CREATE" as LogAction,
+               entity: "USER",
+               entityId: undefined,
+               details: {
+                  action: "USER_REGISTER_CONFLICT",
+                  email,
+                  userRole: req.body.role,
+                  ipAddress: req.ip,
+               },
+               level: "WARN",
+            });
+
             return;
          }
 
@@ -96,6 +111,19 @@ export class AuthController {
             success: false,
             error: "Internal server error",
          });
+
+         await LogService.createLog({
+            userId: undefined,
+            action: "CREATE" as LogAction,
+            entity: "USER",
+            entityId: undefined,
+            details: {
+               action: "USER_REGISTER_ERROR",
+               error: error instanceof Error ? error.message : "Unknown error",
+               ipAddress: req.ip,
+            },
+            level: "ERROR",
+         });
       }
    }
 
@@ -130,24 +158,24 @@ export class AuthController {
                success: false,
                error: "Identifiants invalides",
             });
-            return;
-         }
 
-         // Log de la connexion
-         await prisma.activityLog.create({
-            data: {
+            await LogService.createLog({
                userId: user.id,
                action: "LOGIN" as LogAction,
                entity: "USER",
                entityId: user.id,
                details: {
-                  action: "USER_LOGIN",
+                  action: "USER_LOGIN_FAILED",
                   email: user.email,
-                  ip_address: req.ip,
+                  userRole: user.role,
+                  ipAddress: req.ip,
+                  error: "Mot de passe incorrect",
                },
-               level: "INFO",
-            },
-         });
+               level: "WARN",
+            });
+
+            return;
+         }
 
          const token = generateToken({
             userId: user.id,
@@ -183,6 +211,19 @@ export class AuthController {
          res.status(500).json({
             success: false,
             error: "Internal server error",
+         });
+
+         await LogService.createLog({
+            userId: undefined,
+            action: "LOGIN" as LogAction,
+            entity: "USER",
+            entityId: undefined,
+            details: {
+               action: "USER_LOGIN_ERROR",
+               error: error instanceof Error ? error.message : "Unknown error",
+               ipAddress: req.ip,
+            },
+            level: "ERROR",
          });
       }
    }
@@ -263,6 +304,21 @@ export class AuthController {
                   success: false,
                   error: "Ce numéro de téléphone est déjà utilisé",
                });
+
+               await LogService.createLog({
+                  userId: userId,
+                  action: "UPDATE" as LogAction,
+                  entity: "USER",
+                  entityId: userId,
+                  details: {
+                     action: "USER_PROFILE_UPDATE_ERROR",
+                     email: req.user?.email,
+                     userRole: req.user?.role,
+                     ipAddress: req.ip,
+                     error: "Ce numéro de téléphone est déjà utilisé",
+                  },
+                  level: "ERROR",
+               });
                return;
             }
          }
@@ -315,6 +371,21 @@ export class AuthController {
             success: false,
             error: "Internal server error",
          });
+
+         await LogService.createLog({
+            userId: req.user?.userId,
+            action: "UPDATE" as LogAction,
+            entity: "USER",
+            entityId: req.user?.userId,
+            details: {
+               action: "USER_PROFILE_UPDATE_ERROR",
+               email: req.user?.email,
+               userRole: req.user?.role,
+               ipAddress: req.ip,
+               error: (error as Error).message,
+            },
+            level: "ERROR",
+         });
       }
    }
 
@@ -332,17 +403,17 @@ export class AuthController {
 
          // Log de la déconnexion
          await LogService.createLog({
-               userId: userId,
-               action: "LOGOUT" as LogAction,
-               entity: "USER",
-               entityId: userId,
-               details: {
-                  action: "USER_LOGOUT",
-                  email: req.user?.email,
-                  userRole: req.user?.role,
-                  ipAddress: req.ip || 'unknown',
-               },
-               level: "INFO",
+            userId: userId,
+            action: "LOGOUT" as LogAction,
+            entity: "USER",
+            entityId: userId,
+            details: {
+               action: "USER_LOGOUT",
+               email: req.user?.email,
+               userRole: req.user?.role,
+               ipAddress: req.ip || 'unknown',
+            },
+            level: "INFO",
          });
 
          res.json({
@@ -354,6 +425,21 @@ export class AuthController {
          res.status(500).json({
             success: false,
             error: "Internal server error",
+         });
+
+         await LogService.createLog({
+            userId: req.user?.userId,
+            action: "LOGOUT" as LogAction,
+            entity: "USER",
+            entityId: req.user?.userId,
+            details: {
+               action: "USER_LOGOUT_ERROR",
+               email: req.user?.email,
+               userRole: req.user?.role,
+               ipAddress: req.ip || 'unknown',
+               error: (error as Error).message,
+            },
+            level: "ERROR",
          });
       }
    }
