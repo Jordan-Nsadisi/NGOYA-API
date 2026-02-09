@@ -4,6 +4,7 @@ import { hashPassword, comparePassword } from "../utils/password";
 import { generateToken } from "../utils/jwt";
 import type { Response } from "express";
 import type { AuthRequest } from "../middleware/auth";
+import { LogService } from "../service/logService";
 
 export class AuthController {
    static async register(req: AuthRequest, res: Response): Promise<void> {
@@ -62,19 +63,18 @@ export class AuthController {
          });
 
          //log de l'action
-         await prisma.activityLog.create({
-            data: {
-               userId: newUser.id,
-               action: "CREATE" as LogAction,
-               entity: "USER",
-               entityId: newUser.id,
-               details: {
-                  action: "USER_REGISTERED",
-                  userRole: newUser.role,
-                  email: newUser.email
-               },
-               level: "INFO",
+         await LogService.createLog({
+            userId: newUser.id,
+            action: "CREATE" as LogAction,
+            entity: "USER",
+            entityId: newUser.id,
+            details: {
+               action: "USER_REGISTERED",
+               userRole: newUser.role,
+               email: newUser.email,
+               ipAddress: req.ip
             },
+            level: "INFO",
          });
 
          const token = generateToken({
@@ -156,6 +156,20 @@ export class AuthController {
          });
 
          const { password: _, ...userWithoutPassword } = user;
+
+         await LogService.createLog({
+            userId: user.id,
+            action: "LOGIN" as LogAction,
+            entity: "USER",
+            entityId: user.id,
+            details: {
+               action: "USER_LOGIN",
+               email: user.email,
+               userRole: user.role,
+               ipAddress: req.ip
+            },
+            level: "INFO",
+         })
 
          res.json({
             success: true,
@@ -276,19 +290,19 @@ export class AuthController {
          });
 
          // Log de la mise à jour
-         await prisma.activityLog.create({
-            data: {
-               userId: userId,
-               action: "UPDATE" as LogAction,
-               entity: "USER",
-               entityId: userId,
-               details: {
-                  action: "USER_PROFILE_UPDATED",
-                  updatedFields: Object.keys(updateData),
-                  ip_address: req.ip,
-               },
-               level: "INFO",
+         await LogService.createLog({
+            userId: userId,
+            action: "UPDATE" as LogAction,
+            entity: "USER",
+            entityId: userId,
+            details: {
+               action: "USER_PROFILE_UPDATED",
+               email: req.user?.email,
+               userRole: req.user?.role,
+               updatedFields: Object.keys(updateData),
+               ipAddress: req.ip,
             },
+            level: "INFO",
          });
 
          res.json({
@@ -317,18 +331,18 @@ export class AuthController {
          }
 
          // Log de la déconnexion
-         await prisma.activityLog.create({
-            data: {
+         await LogService.createLog({
                userId: userId,
                action: "LOGOUT" as LogAction,
                entity: "USER",
                entityId: userId,
                details: {
                   action: "USER_LOGOUT",
-                  ip_address: req.ip || 'unknown',
+                  email: req.user?.email,
+                  userRole: req.user?.role,
+                  ipAddress: req.ip || 'unknown',
                },
                level: "INFO",
-            },
          });
 
          res.json({
