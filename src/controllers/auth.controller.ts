@@ -94,7 +94,7 @@ export class AuthController {
          console.error("Error in register:", error);
          res.status(500).json({
             success: false,
-            error: "Erreur interne du serveur",
+            error: "Internal server error",
          });
       }
    }
@@ -168,7 +168,7 @@ export class AuthController {
          console.error("Error in login:", error);
          res.status(500).json({
             success: false,
-            error: "Erreur interne du serveur",
+            error: "Internal server error",
          });
       }
    }
@@ -216,7 +216,7 @@ export class AuthController {
          console.error("Error in getProfile:", error);
          res.status(500).json({
             success: false,
-            error: "Erreur interne du serveur",
+            error: "Internal server error",
          });
       }
    }
@@ -299,7 +299,7 @@ export class AuthController {
          console.error("Error in updateProfile:", error);
          res.status(500).json({
             success: false,
-            error: "Erreur interne du serveur",
+            error: "Internal server error",
          });
       }
    }
